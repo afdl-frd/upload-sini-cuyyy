@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - FileCarton</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">File<span>.Carton</span></a>
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-item">Upload</a></li>
+                <li><a href="admin.html" class="nav-item active">Admin Dashboard</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="page-section active">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+                <h2>File Storage Admin</h2>
+                <button class="btn btn-clear" onclick="clearAllFiles()">Hapus Semua <i class="fas fa-trash"></i></button>
+            </div>
+
+            <div class="admin-file-grid" id="fileListContainer">
+                <div class="no-file-text" id="noFileMessage">Belum ada file yang di-upload, bro.</div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+const fileListContainer = document.getElementById('fileListContainer');
+const noFileMessage = document.getElementById('noFileMessage');
+
+// PASTIKAN URL WEB APP KAMU YANG TERBARU SUDAH DI SINI
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyq1iCoVSEYrUnstbwq0otT3g7twoGvQMrEMBY0hN_mNphtrWLjcWDgP-MkwRN-3uuA/exec"; 
+
+function loadFiles() {
+    fileListContainer.innerHTML = '<div class="no-file-text">Mengambil data dari Google Sheets... <i class="fas fa-spinner fa-spin"></i></div>';
+
+    // Ambil data dari Google Sheets
+    fetch(WEB_APP_URL)
+    .then(response => response.text()) // Menggunakan .text() untuk menghindari error CORS JSON
+    .then(textData => {
+        // Ubah text menjadi Array JSON secara manual
+        const files = JSON.parse(textData);
+
+        if(!files || files.length === 0) {
+            fileListContainer.innerHTML = '<div class="no-file-text" id="noFileMessage">Belum ada file yang di-upload di Google Sheets, bro.</div>';
+            return;
+        }
+        
+        fileListContainer.innerHTML = ""; // Bersihkan loading text
+
+        files.forEach(file => {
+            const card = document.createElement('div');
+            card.className = "admin-file-card";
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            let iconClass = "fas fa-file-alt";
+            let colorClass = "icon-default";
+            
+            if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) { iconClass = "fas fa-file-image"; colorClass = "icon-img"; }
+            else if (ext === 'pdf') { iconClass = "fas fa-file-pdf"; colorClass = "icon-pdf"; }
+            else if (['doc', 'docx'].includes(ext)) { iconClass = "fas fa-file-word"; colorClass = "icon-word"; }
+            else if (['xls', 'xlsx'].includes(ext)) { iconClass = "fas fa-file-excel"; colorClass = "icon-excel"; }
+
+            card.innerHTML = `
+                <div class="card-left">
+                    <i class="${iconClass} ${colorClass} file-dashboard-icon"></i>
+                    <div class="file-meta">
+                        <h4>${file.name}</h4>
+                        <p>Format: ${ext.toUpperCase()}</p>
+                    </div>
+                </div>
+                <div class="card-right">
+                    <a href="${file.downloadUrl}" target="_blank" class="btn-download"><i class="fas fa-external-link-alt"></i></a>
+                </div>
+            `;
+            fileListContainer.appendChild(card);
+        });
+    })
+    .catch(error => {
+        console.error(error);
+        fileListContainer.innerHTML = '<div class="no-file-text" style="color: red;">Gagal memuat data dari Sheet. Periksa koneksi atau URL Web App!</div>';
+    });
+}
+
+// Jalankan fungsi load data saat halaman admin dibuka
+window.onload = loadFiles;</script>
+</body>
+</html>

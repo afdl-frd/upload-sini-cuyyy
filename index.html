@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload File cuyy</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">File<span>.Carton</span></a>
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-item active">Upload</a></li>
+                <li><a href="admin.html" class="nav-item">Admin Dashboard</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="page-section active text-center">
+            <h2>Upload Dokumen & Gambar</h2>
+            <p style="margin-bottom: 20px;">Mendukung format: <b>PDF, WORD, EXCEL, PNG, JPG</b></p>
+            
+            <div class="upload-box" id="dropZone">
+                <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                <p>Seret file ke sini atau <span>klik untuk memilih</span></p>
+                <input type="file" id="fileInput" accept=".pdf, .doc, .docx, .xls, .xlsx, .png, .jpg, .jpeg" hidden>
+            </div>
+
+            <div id="fileDetails" class="file-details" style="display: none;">
+                <div class="file-info-preview">
+                    <i id="fileTypeIcon" class="fas fa-file-alt"></i>
+                    <span id="fileNameDisplay">nama-file.pdf</span>
+                </div>
+                <button class="btn btn-accent" id="uploadBtn">Kirim File ke Admin <i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const fileDetails = document.getElementById('fileDetails');
+const fileNameDisplay = document.getElementById('fileNameDisplay');
+const fileTypeIcon = document.getElementById('fileTypeIcon');
+const uploadBtn = document.getElementById('uploadBtn');
+
+// PASTIKAN URL WEB APP KAMU SUDAH DISEDIAKAN DI SINI
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyq1iCoVSEYrUnstbwq0otT3g7twoGvQMrEMBY0hN_mNphtrWLjcWDgP-MkwRN-3uuA/exec"; 
+
+let selectedFile = null;
+
+// 1. KLIK BOX UNTUK BUKA EXPLORER FILE BIASA
+dropZone.addEventListener('click', () => fileInput.click());
+
+// Saat memilih file lewat explorer klik biasa
+fileInput.addEventListener('change', (e) => {
+    handleFileSelection(e.target.files[0]);
+});
+
+// ==========================================
+// FIX: LOGIKA DRAG & DROP JALUR SELESAI
+// ==========================================
+
+// Menahan efek default browser agar file tidak otomatis dibuka di tab baru saat diseret
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, preventDefaults, false);
+});
+
+function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+// Efek visual: Box berubah warna sedikit saat file diseret di atasnya
+['dragenter', 'dragover'].forEach(eventName => {
+    dropZone.addEventListener(eventName, () => {
+        dropZone.style.background = "#fff6e5";
+        dropZone.style.borderColor = "var(--accent)";
+    }, false);
+});
+
+// Efek visual balik normal jika file batal dijatuhkan (keluar dari kotak)
+['dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, () => {
+        dropZone.style.background = "#fafafa";
+        dropZone.style.borderColor = "var(--border-dark)";
+    }, false);
+});
+
+// MEMPROSES FILE YANG DIJATUHKAN (DROP) KE DALAM BOX
+dropZone.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+
+    if (files.length > 0) {
+        handleFileSelection(files[0]); // Ambil file pertama yang dijatuhkan
+    }
+});
+
+// ==========================================
+// LOGIKA MENAMPILKAN DETAIL FILE & SUBMIT
+// ==========================================
+function handleFileSelection(file) {
+    if (!file) return;
+    selectedFile = file;
+    fileNameDisplay.innerText = file.name;
+    
+    // Atur Icon berdasarkan ekstensi/format file agar sesuai UI
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) {
+        fileTypeIcon.className = "fas fa-file-image icon-img";
+    } else if (ext === 'pdf') {
+        fileTypeIcon.className = "fas fa-file-pdf icon-pdf";
+    } else if (['doc', 'docx'].includes(ext)) {
+        fileTypeIcon.className = "fas fa-file-word icon-word";
+    } else if (['xls', 'xlsx'].includes(ext)) {
+        fileTypeIcon.className = "fas fa-file-excel icon-excel";
+    } else {
+        fileTypeIcon.className = "fas fa-file-alt";
+    }
+
+    // PAKSA elemen detail file dan tombol kirim muncul ke layar
+    fileDetails.style.display = "block";
+}
+
+// Proses pengiriman data Base64 ke Google Apps Script
+uploadBtn.addEventListener('click', () => {
+    if (!selectedFile) return;
+
+    uploadBtn.innerHTML = 'Sedang Mengirim... <i class="fas fa-spinner fa-spin"></i>';
+    uploadBtn.disabled = true;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        const fileData = {
+            id: Date.now(),
+            name: selectedFile.name,
+            base64: event.target.result
+        };
+
+        fetch(WEB_APP_URL, {
+            method: "POST",
+            body: JSON.stringify(fileData)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if(result.status === "success") {
+                alert('Suksesss! File kamu resmi tersimpan di Google Sheet & Drive!');
+            } else {
+                alert('Gagal: ' + result.message);
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            alert('Terjadi kesalahan koneksi saat upload.');
+        })
+        .finally(() => {
+            // Sembunyikan kembali detail preview setelah upload selesai
+            uploadBtn.innerHTML = 'Kirim File ke Admin <i class="fas fa-paper-plane"></i>';
+            uploadBtn.disabled = false;
+            fileDetails.style.display = "none";
+            selectedFile = null;
+            fileInput.value = "";
+        });
+    };
+    reader.readAsDataURL(selectedFile);
+}); </script>
+</body>
+</html>
